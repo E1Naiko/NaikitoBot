@@ -149,7 +149,9 @@ Discord → commands/(cog o view) → modules/<area>/services.py
   `commands/admin/diagnostico.py::COMANDOS_ESPERADOS`. Para cambios bajo
   `/admin`, actualizá también `tests/test_admin_comandos.py::ARBOL_ESPERADO`.
 - `tests/test_descripciones_discord.py` valida que toda descripción enviada a
-  Discord tenga 1–100 caracteres: cuidá el largo al redactar comandos y opciones.
+  Discord tenga 1–100 caracteres. También verifica que cada comando raíz,
+  con subcomandos, opciones, elecciones y traducciones, quede por debajo del
+  límite de 8000 caracteres de Discord (con margen a 7600).
 - Cada bug corregido y cada función nueva debería traer su prueba. Las pruebas
   pueden escribir logs: para logs de terminal se usa `capsys`.
 

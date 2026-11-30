@@ -14,7 +14,7 @@ from modules.correlativas.services import asignar_estado_admin, consultar_progre
 
 class CorrelativasAdminMixin:
     correlativas = app_commands.Group(
-        name="correlativas", description="Administración de planes y progreso académico.",
+        name="correlativas", description="Administra planes y progreso.",
     )
 
     async def _correlativas_admin_ejecutar(self, interaction, funcion, *args):
@@ -34,11 +34,11 @@ class CorrelativasAdminMixin:
             if not registrar_limite(error, contexto="administración de correlativas"):
                 raise
 
-    @correlativas.command(name="planes", description="Lista los planes de estudio disponibles.")
+    @correlativas.command(name="planes", description="Lista los planes disponibles.")
     async def correlativas_planes(self, interaction: discord.Interaction):
         await self._correlativas_admin_ejecutar(interaction, ejecutar, interaction.user.id, "planes")
 
-    @correlativas.command(name="materias", description="Lista las materias de un año del plan.")
+    @correlativas.command(name="materias", description="Lista materias por plan y año.")
     async def correlativas_materias(
         self, interaction: discord.Interaction, plan: app_commands.Range[str, 1, 64],
         anio: app_commands.Range[int, 1, 99], semestre: Semestre = "Ambos",
@@ -47,7 +47,7 @@ class CorrelativasAdminMixin:
             interaction, ejecutar, interaction.user.id, f"mostrar anio {plan} {anio}{_filtro(semestre)}",
         )
 
-    @correlativas.command(name="agregar_plan", description="Agrega un plan de estudio al catálogo.")
+    @correlativas.command(name="agregar_plan", description="Agrega un plan al catálogo.")
     async def correlativas_agregar_plan(
         self, interaction: discord.Interaction, plan: app_commands.Range[str, 1, 64],
     ):
@@ -55,8 +55,8 @@ class CorrelativasAdminMixin:
             interaction, ejecutar, interaction.user.id, f"admin agregar plan {plan}", True,
         )
 
-    @correlativas.command(name="agregar_materia", description="Agrega una materia al catálogo de un plan.")
-    @app_commands.describe(previas="Códigos de materias requeridas, separados por comas.")
+    @correlativas.command(name="agregar_materia", description="Agrega una materia a un plan.")
+    @app_commands.describe(previas="Códigos de previas, separados por comas.")
     async def correlativas_agregar_materia(
         self, interaction: discord.Interaction, plan: app_commands.Range[str, 1, 64],
         codigo: app_commands.Range[str, 1, 32], anio: app_commands.Range[int, 1, 99],
@@ -73,11 +73,11 @@ class CorrelativasAdminMixin:
             f"admin agregar materia {plan} {codigo} {anio} {nombre}{requisitos}", True,
         )
 
-    @correlativas.command(name="progreso", description="Consulta los estados y el avance de un usuario.")
+    @correlativas.command(name="progreso", description="Consulta el progreso de un usuario.")
     async def correlativas_progreso(self, interaction: discord.Interaction, usuario: discord.User):
         await self._correlativas_admin_ejecutar(interaction, consultar_progreso_admin, usuario.id)
 
-    @correlativas.command(name="aprobar", description="Registra materias aprobadas para un usuario en un plan activo.")
+    @correlativas.command(name="aprobar", description="Registra materias aprobadas de un usuario.")
     @app_commands.describe(materia="Códigos o nombres exactos, separados por comas.")
     async def correlativas_aprobar(
         self, interaction: discord.Interaction, usuario: discord.User,
@@ -85,7 +85,7 @@ class CorrelativasAdminMixin:
     ):
         await self._correlativas_admin_ejecutar(interaction, asignar_estado_admin, usuario.id, plan, materia, "aprobada")
 
-    @correlativas.command(name="cursando", description="Marca materias en curso para un usuario en un plan activo.")
+    @correlativas.command(name="cursando", description="Marca materias cursando de un usuario.")
     @app_commands.describe(materia="Códigos o nombres exactos, separados por comas.")
     async def correlativas_cursando(
         self, interaction: discord.Interaction, usuario: discord.User,
