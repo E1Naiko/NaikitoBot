@@ -8,6 +8,7 @@ cada área vive en su propio mixin y se combinan acá.
 from discord.ext import commands
 
 from commands.admin.box import BoxAdminMixin
+from commands.admin.correlativas import CorrelativasAdminMixin
 from commands.admin.diagnostico import DiagnosticoMixin
 from commands.admin.lahora import LaHoraAdminMixin
 from commands.admin.madrugue import MadrugueAdminMixin
@@ -18,6 +19,7 @@ from commands.admin.ssf import SsfAdminMixin
 
 class Admin(
     BoxAdminMixin,
+    CorrelativasAdminMixin,
     DiagnosticoMixin,
     LaHoraAdminMixin,
     MadrugueAdminMixin,

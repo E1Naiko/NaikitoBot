@@ -174,10 +174,22 @@ Discord → commands/(cog o view) → modules/<area>/services.py
 
 - `/correlativas` no tiene restricción de canal y sus respuestas son efímeras.
   Las altas de planes y materias requieren `core.permissions.es_admin()`.
+- `/admin correlativas` permite consultar planes y materias, agregar planes y
+  materias, consultar el progreso de otro usuario y asignarle aprobadas o
+  cursando. Cada comando verifica `solo_admin()` y responde efímero; los
+  listados largos usan el paginador privado del área. Las altas existentes en
+  `/correlativas` se conservan como alternativa compatible.
+- La asignación administrativa exige que el usuario ya esté unido al plan
+  indicado y solo modifica ese plan, aunque tenga varios activos. Valida todas
+  las materias antes de guardar; permite pasar de cursando a aprobada, pero no
+  al revés. No implementa borrado de estados ni edición del catálogo.
 - El catálogo de planes incluido vive en `modules/correlativas/planes/`.
   Las altas administrativas se guardan en SQLite, sin modificar esos archivos.
-- El plan activo se guarda por usuario de Discord; las aprobaciones, por usuario
-  y plan. Cambiar de plan no borra el progreso anterior.
+- Los planes activos se guardan por usuario de Discord; los estados, por usuario
+  y plan. Agregar otro plan no borra ni comparte el progreso anterior.
+- `/correlativas siguientes` evalúa correlativas con aprobadas y lista también
+  las materias en curso. `/correlativas mejorcaso` proyecta usando la unión de
+  aprobadas y cursando, sin guardar cambios ni incluir esas materias en la lista.
 - `logic.py` evalúa requisitos para **cursar**, no para rendir finales.
   El catálogo puede incluir alternativas: alcanza con cumplir todos los
   requisitos de una de ellas. Las previas cargadas por Discord forman un único
@@ -185,7 +197,8 @@ Discord → commands/(cog o view) → modules/<area>/services.py
 - `services.py` usa `core.sqlite.conectar_sync()` y se ejecuta fuera del bucle de
   Discord con `asyncio.to_thread()`. Las tablas se inicializan con el esquema
   compartido en el arranque. No apliques sanciones de minijuegos al progreso
-  académico. Los flujos de Discord se prueban en `tests/test_correlativas.py`.
+  académico. Los flujos de Discord se prueban en `tests/test_correlativas.py`
+  y `tests/test_admin_correlativas.py`.
 
 ## Tareas en segundo plano
 

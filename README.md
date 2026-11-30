@@ -831,6 +831,7 @@ Consultá los planes disponibles y registrá tu progreso desde Discord:
   El campo `materia` sugiere materias pendientes y habilitadas del plan activo.
   Podés buscar por código o nombre, o escribir una materia manualmente.
 - `/correlativas siguientes`: lista materias disponibles según tus aprobaciones e incluye las que ya marcaste como cursando.
+- `/correlativas mejorcaso`: proyecta las materias disponibles si aprobás todas las que estás cursando, sin modificar sus estados. No incluye las ya aprobadas ni las que estás cursando.
 - `/correlativas en_curso`: muestra solo las materias marcadas como cursando.
 - `/correlativas faltantes`: lista todas las materias aún no aprobadas del plan activo, agrupadas por semestre y año cuando el plan lo indica.
 
@@ -840,7 +841,22 @@ calcula requisitos separados para rendir finales.
 
 Los administradores del bot pueden usar `/correlativas agregar_plan` y
 `/correlativas agregar_materia`; las previas de una materia nueva son códigos del
-mismo plan separados por comas y se deben cumplir todas.
+mismo plan separados por comas y se deben cumplir todas. También están disponibles
+los siguientes comandos privados bajo `/admin correlativas` (solo para IDs de
+administrador del bot):
+
+- `/admin correlativas planes` y `/admin correlativas materias`: consultan el
+  catálogo; `materias` recibe plan, año y filtro opcional por semestre.
+- `/admin correlativas agregar_plan` y `/admin correlativas agregar_materia`:
+  agregan al catálogo con las mismas reglas que los comandos de `/correlativas`.
+- `/admin correlativas progreso usuario`: muestra el avance, las aprobadas y las
+  materias en curso de todos los planes activos del usuario.
+- `/admin correlativas aprobar` y `/admin correlativas cursando`: reciben usuario,
+  plan y materia; asignan una o varias materias por código o nombre exacto,
+  separadas por comas, únicamente en el plan indicado. El usuario
+  debe haberse unido a ese plan. Se valida la solicitud completa antes de guardar;
+  no se pasa una materia aprobada a cursando. No hay comandos para borrar estados
+  ni editar el catálogo existente.
 
 Para el [plan de Licenciatura en Informática 2027 (UNLP)](https://www.info.unlp.edu.ar/wp-content/uploads/2026/11/Plan-de-estudio-2027_LI.pdf),
 usá `/correlativas unirse plan:informatica-2027`. El ingreso se lista junto a
@@ -880,7 +896,7 @@ En Ciencia de Datos, la PPS pide 13 asignaturas aprobadas. El PDF repite
   y contando aprobadas más cursadas. No cuenta el ingreso; las
   optativas por grupo cuentan solo hasta el cupo exigido. No es un cálculo
   oficial de créditos ni una verificación de condiciones de graduación.
-- `/correlativas materias` y `/correlativas siguientes` aceptan el filtro
+- `/correlativas materias`, `/correlativas siguientes` y `/correlativas mejorcaso` aceptan el filtro
   `semestre`: **1er Semestre**, **2do Semestre** o **Ambos** (predeterminado).
   Se usa el semestre dentro del año (por ejemplo, el tercero de la carrera
   es el primero de segundo año). **Ambos** también incluye el ingreso y
