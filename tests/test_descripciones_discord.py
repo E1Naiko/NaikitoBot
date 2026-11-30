@@ -31,6 +31,28 @@ def errores_descripcion(comando, ruta=()):
     return errores
 
 
+def tamanio_comando(comando):
+    """Cuenta el texto de un comando con opciones, elecciones y localizaciones.
+
+    Se usan unidades UTF-16 y valores numéricos como texto para mantener una
+    estimación conservadora frente al límite de Discord de 8000 caracteres.
+    """
+    def longitud(valor):
+        if isinstance(valor, str):
+            return len(valor.encode("utf-16-le")) // 2
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            return len(str(valor))
+        return 0
+
+    total = 0
+    for campo in ("name", "description", "value"):
+        localizaciones = comando.get(f"{campo}_localizations") or {}
+        total += max([longitud(comando.get(campo))] + [longitud(valor) for valor in localizaciones.values()])
+    return total + sum(tamanio_comando(opcion) for opcion in comando.get("options", [])) + sum(
+        tamanio_comando(eleccion) for eleccion in comando.get("choices", [])
+    )
+
+
 @pytest.mark.parametrize("en_servidor", [False, True])
 async def test_arbol_completo_respeta_limites_de_discord(
     base_datos_limpia, monkeypatch, en_servidor
@@ -56,6 +78,10 @@ async def test_arbol_completo_respeta_limites_de_discord(
     ]
     errores.extend(error for comando in payload for error in errores_descripcion(comando))
     assert not errores, "Descripciones rechazadas por Discord:\n" + "\n".join(errores)
+    # Discord limita cada comando raíz a 8000 caracteres. Dejamos un margen
+    # para futuras opciones y diferencias de cómputo de caracteres.
+    tamanios = {comando["name"]: tamanio_comando(comando) for comando in payload}
+    assert all(tamanio <= 7600 for tamanio in tamanios.values()), tamanios
 
 
 def test_validador_detecta_descripciones_invalidas_anidadas_y_traducciones():
@@ -73,3 +99,17 @@ def test_validador_detecta_descripciones_invalidas_anidadas_y_traducciones():
     assert any("admin 420 sincronizar:" in error for error in errores)
     assert any("en-US" in error for error in errores)
     assert any("admin 420 sincronizar canal: sin descripción" in error for error in errores)
+
+
+def test_tamanio_incluye_opciones_elecciones_y_localizacion_mas_larga():
+    datos = {
+        "name": "a", "name_localizations": {"en-US": "abcd", "es-ES": "ab"},
+        "description": "xx", "description_localizations": {"en-US": "z"},
+        "options": [{"name": "p", "description": "d", "choices": [
+            {"name": "😀", "value": "texto", "name_localizations": {"en-US": "largo"}},
+            {"name": "n", "value": 123},
+        ]}],
+    }
+    assert tamanio_comando(datos) == 4 + 2 + 1 + 1 + 5 + 5 + 1 + 3
+    assert tamanio_comando({"name": "😀"}) == 2
+    assert tamanio_comando({"name": "x", "description": "a" * 8000}) > 8000

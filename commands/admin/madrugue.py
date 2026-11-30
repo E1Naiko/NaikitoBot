@@ -375,7 +375,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="stats",
-        description="Muestra las estadísticas de Madrugue del servidor (alias de madrugue stats).",
+        description="Alias de /admin madrugue stats.",
     )
     async def stats(
         self,
@@ -386,7 +386,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="top",
-        description="Muestra el TOP de Madrugue del servidor (alias de madrugue top).",
+        description="Alias de /admin madrugue top.",
     )
     async def top(
         self,
@@ -397,7 +397,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="ver",
-        description="Muestra el detalle de Madrugue de un usuario (alias de madrugue ver).",
+        description="Alias de /admin madrugue ver.",
     )
     @app_commands.describe(
         usuario="Usuario cuyos registros quieres consultar.",
@@ -412,7 +412,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="resetdia",
-        description="Elimina el registro de Madrugue de un usuario para una fecha (alias de madrugue resetdia).",
+        description="Alias de /admin madrugue resetdia.",
     )
     @app_commands.describe(
         usuario="Usuario cuyo registro quieres eliminar.",
@@ -429,7 +429,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="resetusuario",
-        description="Elimina todos los registros de Madrugue de un usuario (alias de madrugue resetusuario).",
+        description="Alias de /admin madrugue resetusuario.",
     )
     @app_commands.describe(
         usuario="Usuario cuyos registros quieres eliminar.",
@@ -444,7 +444,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="resettotal",
-        description="Elimina todos los registros de Madrugue del servidor (alias de madrugue resettotal).",
+        description="Alias de /admin madrugue resettotal.",
     )
     @app_commands.describe(
         confirmar="Confirma el borrado total.",
@@ -465,7 +465,7 @@ class MadrugueAdminMixin:
 
     @app_commands.command(
         name="manualadd",
-        description="Agrega manualmente la madrugada de un usuario (alias de madrugue manualadd).",
+        description="Alias de /admin madrugue manualadd.",
     )
     @app_commands.describe(
         usuario="Usuario al que se le agregará el registro.",

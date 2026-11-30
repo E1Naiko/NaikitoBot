@@ -43,7 +43,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="revivir",
-        description="Revive a un participante eliminado de SeptSinFP.",
+        description="Revive a un participante eliminado.",
     )
     @app_commands.describe(
         usuario="Usuario eliminado que quieres revivir.",
@@ -236,7 +236,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="agregar",
-        description="Agrega manualmente un día sobrevivido a un participante.",
+        description="Agrega un día sobrevivido.",
     )
     @app_commands.describe(
         usuario="Participante activo al que se le sumará el día.",
@@ -331,7 +331,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="quitar",
-        description="Quita manualmente un día sobrevivido a un participante.",
+        description="Quita un día sobrevivido.",
     )
     @app_commands.describe(
         usuario="Participante al que se le quitará el día.",
@@ -421,7 +421,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="recalcular",
-        description="Recalcula las rachas de un participante desde sus registros.",
+        description="Recalcula las rachas desde los registros.",
     )
     @app_commands.describe(
         usuario="Participante cuyas rachas quieres recalcular.",
@@ -488,7 +488,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="estado",
-        description="Muestra el estado SeptSinFP de cualquier usuario.",
+        description="Muestra el estado de un usuario.",
     )
     @app_commands.describe(
         usuario="Usuario cuyo estado quieres consultar.",
@@ -561,7 +561,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="desafio",
-        description="Muestra el estado global del desafío SeptSinFP activo.",
+        description="Muestra el estado del desafío activo.",
     )
     async def ssf_desafio(
         self,
@@ -615,7 +615,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="participantes",
-        description="Lista los participantes del desafío con sus rachas.",
+        description="Lista participantes y sus rachas.",
     )
     async def ssf_participantes(
         self,
@@ -697,7 +697,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="eliminar",
-        description="Marca eliminado a un participante que no registró un día.",
+        description="Elimina a quien no registró un día.",
     )
     @app_commands.describe(
         usuario="Participante activo que quieres eliminar.",
@@ -792,7 +792,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="cerrar",
-        description="Cierra el desafío SeptSinFP activo y muestra el resultado.",
+        description="Cierra el desafío y muestra el resultado.",
     )
     @app_commands.describe(
         confirmar="Confirma el cierre del desafío.",
@@ -854,7 +854,7 @@ class SsfAdminMixin:
 
     @ssf.command(
         name="ranking",
-        description="Muestra el ranking final del desafío activo o del último.",
+        description="Muestra el ranking del desafío actual o último.",
     )
     async def ssf_ranking(
         self,
