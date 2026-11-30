@@ -20,6 +20,14 @@ USUARIO = 42
 
 ARBOL_ESPERADO = {
     "admin|Group",
+    "admin correlativas|Group",
+    "admin correlativas planes|Command",
+    "admin correlativas materias|Command",
+    "admin correlativas agregar_plan|Command",
+    "admin correlativas agregar_materia|Command",
+    "admin correlativas progreso|Command",
+    "admin correlativas aprobar|Command",
+    "admin correlativas cursando|Command",
     "admin box|Group",
     "admin box cancelar|Command",
     "admin box canticos|Command",

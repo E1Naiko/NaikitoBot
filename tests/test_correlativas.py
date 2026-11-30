@@ -298,3 +298,81 @@ async def test_correlativas_respeta_pausa_tras_429(base_datos_limpia, monkeypatc
         await type(cog).planes.callback(cog, interaccion)
     assert len(intentos) == 1
     assert pausa == ['respuesta de correlativas']
+
+
+async def test_mejorcaso_proyecta_sin_modificar_estados_ni_encadenar(base_datos_limpia):
+    from core.sqlite import conectar_sync
+
+    cog = Correlativas()
+    assert 'unirse' in await invocar(cog, 'mejorcaso', 41)
+    await invocar(cog, 'unirse', 41, 'informatica-2027')
+    await invocar(cog, 'aprobar', 41, 'CNP')
+    await invocar(cog, 'cursando', 41, 'CNE')
+    with conectar_sync() as db:
+        antes = db.execute('SELECT * FROM correlativas_estados ORDER BY usuario, plan, codigo').fetchall()
+        aprobadas_antes = db.execute('SELECT * FROM correlativas_aprobadas').fetchall()
+    siguientes = await invocar(cog, 'siguientes', 41)
+    progreso = await invocar(cog, 'progreso', 41)
+    en_curso = await invocar(cog, 'en_curso', 41)
+    faltantes = await invocar(cog, 'faltantes', 41)
+
+    proyeccion = await invocar(cog, 'mejorcaso', 41)
+    assert '**Mejor caso — informatica-2027**' in proyeccion
+    assert 'SI106 ·' in proyeccion and 'SI106 ·' not in siguientes
+    assert 'SI108 ·' in proyeccion  # También considera las aprobadas reales.
+    assert 'CNE ·' not in proyeccion and 'CNP ·' not in proyeccion
+    assert 'SI107 ·' not in proyeccion  # No da por aprobada una materia recién habilitada.
+    assert 'SI106 ·' in await invocar(cog, 'mejorcaso', 41, '1er Semestre')
+    assert 'SI106 ·' not in await invocar(cog, 'mejorcaso', 41, '2do Semestre')
+    assert 'CNP ·' not in await invocar(cog, 'mejorcaso', 41, 'Ambos')
+    assert await invocar(cog, 'siguientes', 41) == siguientes
+    assert await invocar(cog, 'progreso', 41) == progreso
+    assert await invocar(cog, 'en_curso', 41) == en_curso
+    assert await invocar(cog, 'faltantes', 41) == faltantes
+    with conectar_sync() as db:
+        assert db.execute('SELECT * FROM correlativas_estados ORDER BY usuario, plan, codigo').fetchall() == antes
+        assert db.execute('SELECT * FROM correlativas_aprobadas').fetchall() == aprobadas_antes
+
+    await invocar(cog, 'unirse', 42, 'informatica-2027')
+    assert 'SI106 ·' not in await invocar(cog, 'mejorcaso', 42)
+
+
+async def test_mejorcaso_respeta_estados_independientes_por_plan(base_datos_limpia):
+    cog = Correlativas()
+    await invocar(cog, 'unirse', 41, 'informatica-2027')
+    await invocar(cog, 'cursando', 41, 'CNE')
+    await invocar(cog, 'unirse', 41, 'apu-2027')
+    resultado = await invocar(cog, 'mejorcaso', 41)
+    apu, informatica = resultado.split('**Mejor caso — informatica-2027**')
+    assert '**Mejor caso — apu-2027**' in apu
+    assert 'SI106 ·' not in apu and 'CNE ·' in apu
+    assert 'SI106 ·' in informatica and 'CNE ·' not in informatica
+    filtrado = await invocar(cog, 'mejorcaso', 41, '2do Semestre')
+    assert 'SI106 ·' not in filtrado and 'CNE ·' not in filtrado
+    assert 'CNE ·' in await invocar(cog, 'en_curso', 41)
+
+
+async def test_mejorcaso_cumple_requisitos_de_cantidad_y_consulta(base_datos_limpia):
+    cog = Correlativas()
+    await invocar(cog, 'unirse', 41, 'ciencia-de-datos-2024')
+    for codigo in ('I101', 'X102', 'E103', 'I104', 'X105', 'E106', 'I201',
+                   'I202', 'E203', 'X204', 'E206', 'X207'):
+        await invocar(cog, 'aprobar', 41, codigo)
+    await invocar(cog, 'cursando', 41, 'I101-BD')
+    assert 'O408 ·' not in await invocar(cog, 'siguientes', 41)
+    proyeccion = await invocar(cog, 'mejorcaso', 41)
+    assert 'O408 ·' in proyeccion and 'O407 ·' not in proyeccion
+
+
+async def test_mejorcaso_sin_cursadas_y_sin_pendientes(base_datos_limpia, monkeypatch):
+    monkeypatch.setattr('commands.correlativas.es_admin', lambda usuario: usuario == 1)
+    cog = Correlativas()
+    await invocar(cog, 'agregar_plan', 1, 'plan-prueba')
+    await invocar(cog, 'agregar_materia', 1, 'plan-prueba', 'M1', 1, 'Materia única')
+    await invocar(cog, 'unirse', 41, 'plan-prueba')
+    siguientes = await invocar(cog, 'siguientes', 41)
+    proyeccion = await invocar(cog, 'mejorcaso', 41)
+    assert proyeccion.split('\n', 1)[1] == siguientes
+    await invocar(cog, 'cursando', 41, 'M1')
+    assert 'No hay materias.' in await invocar(cog, 'mejorcaso', 41)
+    assert 'M1 ·' in await invocar(cog, 'en_curso', 41)

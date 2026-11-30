@@ -146,6 +146,10 @@ class Correlativas(commands.GroupCog, group_name="correlativas"):
     async def siguientes(self, interaccion, semestre: Semestre = "Ambos"):
         await self._ejecutar(interaccion, "materias quiensigue" + _filtro(semestre))
 
+    @app_commands.command(description="Proyecta qué materias podés cursar si aprobás las que estás cursando.")
+    async def mejorcaso(self, interaccion, semestre: Semestre = "Ambos"):
+        await self._ejecutar(interaccion, "materias mejorcaso" + _filtro(semestre))
+
     @app_commands.command(description="Calcula el porcentaje de avance de tu plan activo.")
     async def progreso(self, interaccion):
         await self._ejecutar(interaccion, "progreso")

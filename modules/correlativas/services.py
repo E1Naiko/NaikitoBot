@@ -99,11 +99,12 @@ class Bot:
         aprobar = palabras[:2] == ['aprobar', 'materia'] and len(palabras) >= 3
         cursando = palabras[:2] == ['cursando', 'materia'] and len(palabras) >= 3
         siguientes = palabras[:2] == ['materias', 'quiensigue']
+        mejor_caso = palabras[:2] == ['materias', 'mejorcaso']
         faltantes = palabras == ['faltantes']
         en_curso = palabras == ['en', 'curso']
-        if not aprobar and not cursando and not siguientes and not faltantes and not en_curso and palabras != ['progreso']:
+        if not aprobar and not cursando and not siguientes and not mejor_caso and not faltantes and not en_curso and palabras != ['progreso']:
             return ('unirse <plan> | aprobar materia <código o nombre> | mostrar anio <plan> <número> '
-                    '| materias quiensigue | faltantes | en curso\n' + planes)
+                    '| materias quiensigue | materias mejorcaso | faltantes | en curso\n' + planes)
         planes_usuario = self._planes_usuario(usuario)
         if not planes_usuario:
             return 'Primero usá /correlativas unirse. ' + planes
@@ -202,6 +203,12 @@ class Bot:
             )
             return f'**Materias pendientes del plan {plan}**\n{pendientes}'
         semestre = int(palabras[2]) if palabras[2:] in (["1"], ["2"]) else None
+        if mejor_caso:
+            proyectadas = hechas | cursando_set
+            return (f'**Mejor caso — {plan}**\n' + listado_por_semestre(
+                materias, lambda k, m: k not in proyectadas and habilitada(m, proyectadas),
+                semestre, mostrar_anio=True,
+            ))
         return listado_por_semestre(
             materias, lambda k, m: k not in hechas and (k in cursando_set or habilitada(m, hechas)), semestre,
             mostrar_anio=True,
@@ -254,6 +261,18 @@ class Bot:
                     estados={codigo: 'cursando' for codigo in cursando_por_plan[plan]},
                 )
                 resultados.append(f'**Materias pendientes — {plan}**\n{listado}')
+            return '\n\n'.join(resultados)
+        if palabras[:2] == ['materias', 'mejorcaso']:
+            semestre = int(palabras[2]) if palabras[2:] in (["1"], ["2"]) else None
+            resultados = []
+            for plan in planes:
+                proyectadas = hechas_por_plan[plan] | cursando_por_plan[plan]
+                resultados.append(
+                    f'**Mejor caso — {plan}**\n' + listado_por_semestre(
+                        catalogo[plan], lambda k, m: k not in proyectadas and habilitada(m, proyectadas),
+                        semestre, mostrar_anio=True,
+                    )
+                )
             return '\n\n'.join(resultados)
         if palabras[:2] == ['materias', 'quiensigue']:
             semestre = int(palabras[2]) if palabras[2:] in (["1"], ["2"]) else None
@@ -314,7 +333,7 @@ class Bot:
                     resultados.append(f'**{plan}**\n{encabezado}')
             self.db.commit()
             return '\n\n'.join(resultados)
-        return 'Elegí una operación: aprobar, cursando, siguientes, faltantes o progreso.'
+        return 'Elegí una operación: aprobar, cursando, siguientes, mejorcaso, faltantes o progreso.'
 
     def _estados(self, usuario, plan):
         estados = {codigo: estado for codigo, estado in self.db.execute(
@@ -368,3 +387,87 @@ def sugerir_aprobacion(usuario, consulta):
         return sorted(opciones, key=lambda opcion: (
             not opcion[0].casefold().startswith(consulta), opcion[0]
         ))[:25]
+
+
+def consultar_progreso_admin(usuario):
+    """Consulta los estados reales de los planes activos de un usuario, sin modificarlos."""
+    with conectar_sync() as db:
+        usuario = str(usuario)
+        bot = Bot(db)
+        planes = bot._planes_usuario(usuario)
+        if not planes:
+            return 'El usuario no tiene planes activos.'
+        catalogo = bot.catalogo()
+        resultados = []
+        for plan in planes:
+            materias = catalogo[plan]
+            estados = bot._estados(usuario, plan)
+            aprobadas = {codigo for codigo, estado in estados.items() if estado == 'aprobada'}
+            cursando = {codigo for codigo, estado in estados.items() if estado == 'cursando'}
+            cantidad, total = progreso(materias, aprobadas)
+            estimada, _ = progreso(materias, aprobadas, cursando)
+            lista_aprobadas = listado_por_semestre(
+                materias, lambda k, m: k in aprobadas,
+                vacio='No tiene materias aprobadas.', mostrar_anio=True,
+            )
+            lista_cursando = listado_por_semestre(
+                materias, lambda k, m: k in cursando,
+                vacio='No tiene materias en curso.', mostrar_anio=True,
+            )
+            if total:
+                porcentaje = f'{cantidad / total:.1%}'.replace('.', ',')
+                porcentaje_estimado = f'{estimada / total:.1%}'.replace('.', ',')
+                avance = (f'Solo aprobadas: **{porcentaje}** ({cantidad} de {total}).\n'
+                          f'Contando cursadas: **{porcentaje_estimado}** ({estimada} de {total}).')
+            else:
+                avance = 'Todavía no tiene requisitos para contar.'
+            resultados.append(
+                f'**{plan}**\n{avance}\n'
+                f'**Aprobadas**\n{lista_aprobadas}\n**En curso**\n{lista_cursando}'
+            )
+        return f'**Progreso de <@{usuario}>**\n' + '\n\n'.join(resultados)
+
+
+def asignar_estado_admin(usuario, plan, materias_texto, estado):
+    """Registra estados para un único plan activo; valida toda la solicitud antes de escribir."""
+    if estado not in ('aprobada', 'cursando'):
+        return 'Estado inválido.'
+    consultas = [consulta.strip() for consulta in materias_texto.split(',')]
+    if not consultas or any(not consulta for consulta in consultas):
+        return 'Ingresá códigos o nombres separados por comas.'
+    usuario, plan = str(usuario), plan.strip().casefold()
+    with conectar_sync() as db:
+        # Bloquea las escrituras concurrentes hasta validar y registrar los estados.
+        db.execute('BEGIN IMMEDIATE')
+        bot = Bot(db)
+        catalogo = bot.catalogo()
+        if plan not in catalogo:
+            return 'El plan no existe.'
+        if plan not in bot._planes_usuario(usuario):
+            return 'El usuario no tiene ese plan activo; primero debe unirse al plan.'
+        materias = catalogo[plan]
+        codigos = []
+        for consulta in consultas:
+            normalizada = ' '.join(consulta.casefold().split())
+            opciones = [k for k, m in materias.items()
+                        if normalizada in (k.casefold(), ' '.join(m['nombre'].casefold().split()))]
+            if len(opciones) != 1:
+                return f'No se identificó una materia única: {consulta}. Usá el código del plan.'
+            if opciones[0] not in codigos:
+                codigos.append(opciones[0])
+        estados = bot._estados(usuario, plan)
+        cambios = [codigo for codigo in codigos
+                   if estados.get(codigo) != estado and not (
+                       estado == 'cursando' and estados.get(codigo) == 'aprobada'
+                   )]
+        for codigo in cambios:
+            bot._guardar_estado(usuario, plan, codigo, estado)
+        db.commit()
+        if not cambios:
+            return 'No hubo cambios: las materias ya tenían ese estado o ya estaban aprobadas.'
+        nombres = ', '.join(f"{codigo} · {materias[codigo]['nombre']}" for codigo in cambios)
+        resultado = f"**{plan} — <@{usuario}>**\n" + ('Aprobadas: ' if estado == 'aprobada' else 'En cursada: ') + nombres
+        sin_cambios = [codigo for codigo in codigos if codigo not in cambios]
+        if sin_cambios:
+            resultado += '\nSin cambios (ya registradas o aprobadas): ' + ', '.join(sin_cambios)
+        return resultado
